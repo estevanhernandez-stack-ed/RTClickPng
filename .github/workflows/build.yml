@@ -16,8 +16,11 @@ env:
 
 jobs:
   build:
-    name: windows-latest ${{ matrix.configuration }}
-    runs-on: windows-latest
+    name: windows-2022 ${{ matrix.configuration }}
+    # Pinned to the VS 2022 image, the toolchain the Store package is built with.
+    # windows-latest moved to VS 2026, whose compiler rejects the pinned dav1d 1.5.3.
+    # Move this together with $vcpkgCommit in build/fetch-native.ps1.
+    runs-on: windows-2022
     strategy:
       fail-fast: false
       matrix:

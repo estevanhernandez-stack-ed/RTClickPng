@@ -182,7 +182,7 @@ hiding it. Reviewers trust honest submissions faster.
    [`src/Settings/Settings.csproj:15`](../src/Settings/Settings.csproj#L15).
    Don't "clean up" by moving either into `Directory.Build.props` — WPF + invariant
    globalization crashes the process before any user code runs (fixed 2026-04-21).
-4. **CI builds with `windows-latest` images that include MSBuild + .NET 9 +
+4. **CI builds with `windows-2022` images that include MSBuild + .NET 9 +
    VS Build Tools.** Local builds need the same — see next section.
 5. **`.msix` from CI is signed with our self-signed cert.** For a Store
    submission you upload an **unsigned** `.msix` (or `.msixupload`). Strip the
@@ -238,7 +238,7 @@ $msbuild = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBui
 Output lands in `src/Package/AppPackages/Package_<version>_x64_Test/`.
 
 **CI equivalence.** [`.github/workflows/build.yml`](../.github/workflows/build.yml)
-runs the same `msbuild … Package.wapproj` invocation inside `windows-latest` with
+runs the same `msbuild … Package.wapproj` invocation inside `windows-2022` with
 the same toolset. If a build passes here it should pass there — the one
 non-obvious divergence is `vswhere` being pre-on-PATH in GitHub runners.
 
