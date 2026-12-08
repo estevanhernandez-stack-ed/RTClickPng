@@ -30,14 +30,29 @@ Write-Host "==> repo root: $repoRoot"
 Write-Host "==> vcpkg dir: $vcpkgDir"
 Write-Host "==> native dir: $nativeDir"
 
+# vcpkg is pinned. The manifest has no builtin-baseline, so the checkout decides every
+# port version. This is the commit (2026-04-21) the shipped decoder DLLs were built from.
+# An unpinned clone broke CI on 2026-12-08 (libavif failed its pkg-config check) and had
+# quietly dropped libde265 from the libheif plan. Bump it on purpose, then re-test decode.
+$vcpkgCommit = 'e6926402d7367ead53eb84660b3e5be1d9791e21'
+
 if (-not (Test-Path $vcpkgDir)) {
-    Write-Host "==> cloning vcpkg..."
-    git clone --depth 1 https://github.com/microsoft/vcpkg.git $vcpkgDir
+    Write-Host "==> fetching vcpkg at $vcpkgCommit..."
+    git init --quiet $vcpkgDir
+    git -C $vcpkgDir remote add origin https://github.com/microsoft/vcpkg.git
+    git -C $vcpkgDir fetch --quiet --depth 1 origin $vcpkgCommit
+    if ($LASTEXITCODE -ne 0) { throw "vcpkg fetch failed" }
+    git -C $vcpkgDir checkout --quiet FETCH_HEAD
+    if ($LASTEXITCODE -ne 0) { throw "vcpkg checkout failed" }
     Write-Host "==> bootstrapping vcpkg..."
     & (Join-Path $vcpkgDir 'bootstrap-vcpkg.bat') -disableMetrics
     if ($LASTEXITCODE -ne 0) { throw "vcpkg bootstrap failed" }
 } else {
     Write-Host "==> vcpkg already present, skipping bootstrap"
+    $present = git -C $vcpkgDir rev-parse HEAD 2>$null
+    if ($present -ne $vcpkgCommit) {
+        Write-Warning "build/vcpkg is at $present, not the pinned $vcpkgCommit. Decoder versions may differ from the shipped build."
+    }
 }
 
 $vcpkgExe = Join-Path $vcpkgDir 'vcpkg.exe'
