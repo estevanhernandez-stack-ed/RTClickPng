@@ -18,6 +18,7 @@
 
 #include "SubCommandOrder.h"
 #include "MenuPlacement.h"
+#include "MenuPlacementReader.h"
 #include "SettingsJson.h"
 
 // rtclick::FileFilter uses the shell extension's pch symbols — we only pull in what we need.
@@ -285,16 +286,75 @@ int wmain()
         TEST(!ShouldShowReminder(MenuPlacement::NotApplicable, true, true),     "Reminder: not applicable = hide");
     }
 
+    // --- Menu placement reader: a scratch registry tree under HKCU\Software\RTClickPngTests\<pid> ---
+    {
+        using rtclick::ReadMenuPlacementInputs;
+        using rtclick::DecideMenuPlacement;
+        using rtclick::MenuPlacement;
+        const std::wstring parent = L"Software\\RTClickPngTests";
+        const std::wstring key = parent + L"\\" + std::to_wstring(GetCurrentProcessId());
+        const wchar_t* pkg = L"Test.Pkg_abc";
+        auto setDword = [&](const std::wstring& sub, const wchar_t* name, DWORD v) {
+            HKEY h{};
+            auto full = key + L"\\" + sub;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, full.c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &h, nullptr) == ERROR_SUCCESS)
+            {
+                RegSetValueExW(h, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&v), sizeof(v));
+                RegCloseKey(h);
+            }
+        };
+        auto setSz = [&](const std::wstring& sub, const wchar_t* name, const wchar_t* v) {
+            HKEY h{};
+            auto full = key + L"\\" + sub;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, full.c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &h, nullptr) == ERROR_SUCCESS)
+            {
+                RegSetValueExW(h, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(v),
+                               static_cast<DWORD>((wcslen(v) + 1) * sizeof(wchar_t)));
+                RegCloseKey(h);
+            }
+        };
+        const std::wstring ourPref = std::wstring(L"Preferences\\extensions\\") + pkg;
+
+        RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());   // leftover from a killed earlier run
+
+        // Nothing written yet
+        auto in0 = ReadMenuPlacementInputs(HKEY_CURRENT_USER, HKEY_CURRENT_USER, key.c_str(), pkg);
+        TEST(!in0.readFailed && !in0.defaultStateKeyExists && !in0.tipSessionCount && !in0.ourPreference,
+             "Reader: missing tree = everything absent, not a failure");
+
+        setDword(L"DefaultState", nullptr, 0);   // creates the key; also writes an unnamed value, harmless
+        setDword(L"Preferences", L"CustomizeMenuTipSessionCount", 5);
+        setDword(ourPref, L"Enabled", 0);
+        setDword(L"Preferences\\ShowExtensions", L"Enabled", 1);
+        setDword(L"Preferences\\ShowExtensions", L"DefaultEnabled", 1);
+        auto in1 = ReadMenuPlacementInputs(HKEY_CURRENT_USER, HKEY_CURRENT_USER, key.c_str(), pkg);
+        TEST(in1.defaultStateKeyExists,                    "Reader: DefaultState key seen");
+        TEST(in1.tipSessionCount == 5u,                    "Reader: tip counter read");
+        TEST(in1.ourPreference == 0u,                      "Reader: our Enabled read");
+        TEST(!in1.ourDefaultState,                         "Reader: our DefaultState absent");
+        TEST(in1.showExtensionsUser == 1u && in1.showExtensionsMachine == 1u, "Reader: ShowExtensions user and machine read");
+        TEST(DecideMenuPlacement(in1) == MenuPlacement::Demoted, "Reader: scratch tree decides Demoted");
+
+        setSz(ourPref, L"Enabled", L"1");
+        auto in2 = ReadMenuPlacementInputs(HKEY_CURRENT_USER, HKEY_CURRENT_USER, key.c_str(), pkg);
+        TEST(in2.readFailed,                               "Reader: wrong value type = readFailed");
+        TEST(DecideMenuPlacement(in2) == MenuPlacement::NotApplicable, "Reader: wrong type decides NotApplicable");
+
+        RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());
+        RegDeleteKeyW(HKEY_CURRENT_USER, parent.c_str());   // fails harmlessly if another run still uses it
+    }
+
     // --- Submenu order (spec: flat, Settings last, no separator) ---
     {
         using rtclick::SubCommand;
         using rtclick::kSubCommandOrder;
-        TEST(kSubCommandOrder.size() == 5,                                 "Order: five subcommands");
+        TEST(kSubCommandOrder.size() == 6,                                 "Order: six subcommands");
         TEST(kSubCommandOrder[0] == SubCommand::ConvertToPng,              "Order: 1 Convert to PNG");
         TEST(kSubCommandOrder[1] == SubCommand::CopyAsPng,                 "Order: 2 Copy as PNG");
         TEST(kSubCommandOrder[2] == SubCommand::ConvertToJpeg,             "Order: 3 Convert to JPEG");
         TEST(kSubCommandOrder[3] == SubCommand::CopyAsJpeg,                "Order: 4 Copy as JPEG");
-        TEST(kSubCommandOrder[4] == SubCommand::Settings,                  "Order: 5 Settings last");
+        TEST(kSubCommandOrder[4] == SubCommand::Settings,                  "Order: 5 Settings");
+        TEST(kSubCommandOrder[5] == SubCommand::ShowInMainMenu,            "Order: 6 Show in main menu last");
     }
 
     // --- DLL lifetime: DllCanUnloadNow must refuse while any COM object it served is alive ---
@@ -373,7 +433,7 @@ int wmain()
                         TEST(subcommands->Next(2, two, nullptr) == E_INVALIDARG,
                              "Enum: Next with celt>1 and no fetched pointer = E_INVALIDARG");
                         subcommands->Reset();
-                        TEST(subcommands->Skip(5) == S_OK, "Enum: exact Skip over all five = S_OK");
+                        TEST(subcommands->Skip(6) == S_OK, "Enum: exact Skip over all six = S_OK");
                         TEST(subcommands->Skip(1) == S_FALSE, "Enum: Skip past the end = S_FALSE");
                         subcommands->Reset();
                         ULONG fetched = 0;

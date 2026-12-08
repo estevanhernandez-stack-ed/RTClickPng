@@ -57,6 +57,9 @@
     <ClCompile Include="..\..\src\ShellExtension\FileFilter.cpp">
       <ObjectFileName>$(IntDir)FileFilter.obj</ObjectFileName>
     </ClCompile>
+    <ClCompile Include="..\..\src\ShellExtension\MenuPlacementReader.cpp">
+      <ObjectFileName>$(IntDir)MenuPlacementReader.obj</ObjectFileName>
+    </ClCompile>
   </ItemGroup>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -7,8 +7,8 @@ namespace rtclick {
 
 namespace {
     /// <summary>
-    /// Resolve %LOCALAPPDATA%\Packages\&lt;PFN&gt;\LocalState\settings.json.  Kept in lockstep with
-    /// src/Shared/Paths.cs — if the PFN changes in Package.appxmanifest, update both.
+    /// Resolve %LOCALAPPDATA%\Packages\&lt;PFN&gt;\LocalState\settings.json.  The package family name
+    /// comes from PackageIdentity.h, which is kept in lockstep with src/Shared/Paths.cs.
     /// </summary>
     std::wstring SettingsJsonPath() noexcept
     {

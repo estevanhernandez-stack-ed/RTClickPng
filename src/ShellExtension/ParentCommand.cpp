@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ParentCommand.h"
 #include "ConvertToPngCommand.h"
+#include "ShowInMainMenuCommand.h"
 #include "FileFilter.h"
 #include "SubCommandOrder.h"
 #include "resource.h"
@@ -63,6 +64,7 @@ namespace {
         case SubCommand::ConvertToJpeg: return Microsoft::WRL::Make<ConvertToJpegCommand>();
         case SubCommand::CopyAsJpeg:    return Microsoft::WRL::Make<CopyAsJpegCommand>();
         case SubCommand::Settings:      return Microsoft::WRL::Make<OpenSettingsCommand>();
+        case SubCommand::ShowInMainMenu: return Microsoft::WRL::Make<ShowInMainMenuCommand>();
         }
         return nullptr;
     }

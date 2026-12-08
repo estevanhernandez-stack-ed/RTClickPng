@@ -188,7 +188,7 @@ Registered as the only `desktop4:Verb` per file type since 0.1.2.0; before that,
 | `GetIcon` | `<dir of ShellExtension.dll>\ShellExtension.dll,-101` — the brand `.ico` embedded via `ShellExtension.rc` |
 | `GetFlags` | `ECF_HASSUBCOMMANDS` |
 | `GetState` | `FileFilter::ShouldShowParent` (all items supported), else hidden |
-| `EnumSubCommands` | Fresh `IEnumExplorerCommand` over the five commands below, in `SubCommandOrder.h` order: Convert to PNG, Copy as PNG, Convert to JPEG, Copy as JPEG, Settings… |
+| `EnumSubCommands` | Fresh `IEnumExplorerCommand` over the six commands below, in `SubCommandOrder.h` order: Convert to PNG, Copy as PNG, Convert to JPEG, Copy as JPEG, Settings…, Show in main menu… (only while Windows keeps us in App extensions and the reminder setting is on) |
 | `Invoke` | `E_NOTIMPL` — a parent with subcommands is never invoked |
 
 Each child keeps its own `GetState`, so per-item visibility (JPEG toggle, single-select Copy) works inside the submenu. The Settings… child uses the parent's gate, so the flyout is never empty.
