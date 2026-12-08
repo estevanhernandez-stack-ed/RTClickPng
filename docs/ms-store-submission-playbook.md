@@ -392,6 +392,37 @@ on `IExplorerCommand` verb grouping will show the same symptom on machines
 with this tweak. Surface the fix in the app's README under Troubleshooting
 before the first support ticket arrives.
 
+### 9. Windows demotes third-party verbs to App extensions by default (Nov 2026)
+
+**Where it surfaced.** Windows 11 shipped a customizable right-click menu
+(KB5127936, optional 2026-10-28). After it, a newly installed app's verbs are not in
+the main menu. They sit in an **App extensions** submenu until the user turns that
+app on at Settings > Personalization > Context menu. Nothing in the manifest asks for
+main-menu placement, and Microsoft has published no developer guidance.
+
+**What we read.** The keys below are undocumented and may change without notice. The
+app only reads them and never writes them.
+
+- `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ContextMenu\Preferences\extensions\<PackageFamilyName>\Enabled`:
+  `1` is the main menu, `0` is App extensions. Absent until the user first flips the
+  switch, which was observed as "inside App extensions".
+- `HKCU\...\Explorer\ContextMenu\DefaultState`, and the `Preferences\CustomizeMenuTipSessionCount`
+  value: written by the running menu, absent on a profile where it has not run. Used
+  as evidence that the new menu is live.
+- `HKLM\...\Explorer\ContextMenu\Preferences\ShowExtensions\DefaultEnabled`: the
+  machine default for the App extensions submenu.
+
+**What changed with it.** The classic-menu tweak (`{86ca1aa0-...}`, trap 8) does
+nothing once the new menu is live. The Windows switch survived an uninstall, an
+in-place update and a reinstall with the switch off. `ms-settings:personalization-contextmenu`
+opens the right page.
+
+**What we do.** 0.1.3.0 adds a *Show in main menu…* item (visible only while demoted),
+a Settings window notice, and README, listing and site copy. Design:
+`docs/superpowers/specs/2026-11-13-main-menu-nudge-design.md`. Store reviewers should
+be told the item opens a Windows Settings page and writes nothing there (see
+`docs/release/v0.1.3.0.md`).
+
 ### Honorable mentions
 
 - **Partner Center's "short name" field** is cosmetic, not the DisplayName

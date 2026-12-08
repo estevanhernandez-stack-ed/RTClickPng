@@ -41,6 +41,10 @@ install with `Add-AppxPackage -AllowUnsigned` under Windows 11 Developer Mode.
 Both the modern and the classic (*Show more options*) menu show a single **Right Click to PNG**
 entry with the app icon; the verbs live in its submenu.
 
+On current Windows 11, that entry sits inside **App extensions** until you turn the app
+on at **Settings > Personalization > Context menu**. The submenu's *Show in main menu…*
+item, shown only while the app is inside App extensions, opens that page.
+
 Convert writes the output **next to the source**, same base name, new extension.
 Copy loads the clipboard in three formats (`CF_DIBV5`, `CF_DIB`, registered `PNG`)
 so transparency and ICC profiles survive the hop into modern editors.
@@ -62,9 +66,11 @@ libspng, libjpeg-turbo**. Licenses documented in [`docs/licenses.md`](docs/licen
 
 Right Click PNG makes **zero network calls**. Decoders run locally against bytes you
 already have on disk. Nothing leaves your machine. The app writes two local files: your
-two settings toggles at `%LOCALAPPDATA%\Packages\626LabsLLC.RightClicktoPNG_wz1chhb2h2v4a\LocalState\settings.json`,
+three settings toggles at `%LOCALAPPDATA%\Packages\626LabsLLC.RightClicktoPNG_wz1chhb2h2v4a\LocalState\settings.json`,
 and, only if the settings app fails, a crash log (error type and message only, never file
-contents) at `settings-crash.log` in the same folder, so uninstall removes both. See
+contents) at `settings-crash.log` in the same folder, so uninstall removes both. To decide
+whether to show the *Show in main menu…* reminder, the app reads Windows' context menu
+preference from the registry. It never changes it. See
 [`PRIVACY.md`](PRIVACY.md) for the full disclosure. You can verify the no-network claim
 with:
 
@@ -98,7 +104,7 @@ no HTTP bindings because there's no HTTP.
 # 2. Verify CRT consistency across the 14 native DLLs
 ./build/verify-crt.ps1
 
-# 3. Run tests (48 xUnit + 91 C++ as of v0.1.2). Build the shell extension first:
+# 3. Run tests (69 xUnit + 132 C++ as of v0.1.3). Build the shell extension first:
 #    the C++ runner loads ShellExtension.dll for its lifetime and submenu tests.
 dotnet test tests/Engine.Tests/ -c Release
 msbuild src/ShellExtension/ShellExtension.vcxproj /p:Configuration=Release /p:Platform=x64
@@ -128,26 +134,48 @@ All of this mirrors what the CI pipeline runs — see [`.github/workflows/build.
 
 Open the branded WPF Settings window from the Start menu tile, or from the
 right-click menu on any supported image via **Right Click to PNG → Settings…**.
-Toggles persist to a JSON file the shell extension reads on every right-click:
+Three toggles (*Show JPEG variants*, *Confirm before overwriting*, *Remind me in the
+right-click menu*) persist to a JSON file the shell extension reads on every right-click:
 
 ```text
 %LOCALAPPDATA%\Packages\626LabsLLC.RightClicktoPNG_wz1chhb2h2v4a\LocalState\settings.json
 ```
+
+While Windows keeps the app inside App extensions, the Settings window also shows a
+notice with an **Open Windows menu settings** button, which opens the same Windows page
+as *Show in main menu…*.
 
 Hand-editing the file works too — schema and default values documented in
 [`docs/SETTINGS.md`](docs/SETTINGS.md).
 
 ## Troubleshooting
 
+### "It's inside App extensions."
+
+On current Windows 11, third-party context-menu entries start out inside an **App
+extensions** submenu instead of the main right-click menu. Right Click PNG is there too,
+until you turn it on:
+
+1. Open **Settings > Personalization > Context menu**, or right-click an image and choose
+   *App extensions > Right Click to PNG > Show in main menu…*, which opens that page.
+2. Under **App extensions**, turn on **Right Click to PNG**.
+
+Takes effect on the next right-click, no restart. The *Show in main menu…* item goes away
+once the app is in the main menu. To stop seeing it sooner, turn off *Remind me in the
+right-click menu* in the Settings window.
+
 ### "I don't see any Right Click PNG verbs when I right-click an image."
 
-Check whether your machine is defaulting to the **legacy** Windows 11 context menu
-(the "Show more options" / classic one) instead of the modern short menu. MSIX-packaged
-shell extensions register via `IExplorerCommand` and surface cleanly in the modern
-menu. Since 0.1.2.0 the classic menu shows the same single entry; if you still see
-nothing, check for the tweak below.
+First look inside **App extensions** (previous entry). If the app isn't there either:
 
-To confirm and fix:
+- **Show more options** is off by default on current Windows. **Shift + right-click**
+  still opens the classic menu, where the app shows the same single entry.
+- The registry tweak that forced the classic menu (`{86ca1aa0-…}`) no longer changes
+  anything once the new Windows menu is live, so it is not the first thing to check.
+
+**Older Windows builds only.** On a build without the new menu, a machine can still be
+defaulting to the classic "Show more options" menu through that tweak. To check and
+remove it:
 
 ```powershell
 $key = 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}'
@@ -156,14 +184,13 @@ if (Test-Path $key) {
     Stop-Process -Name explorer -Force
     'Classic-menu tweak removed; Explorer restarted. Right-click any image to confirm.'
 } else {
-    'No classic-menu tweak present — different issue, please open a bug.'
+    'No classic-menu tweak present, different issue, please open a bug.'
 }
 ```
 
 That registry key is commonly planted by PowerToys' "Classic Context Menus" toggle,
 by Win10→Win11 migration tools, or by any "make Windows 11 look like Windows 10"
-tweak. Removing it restores the modern menu as default and the full Right Click PNG
-submenu appears.
+tweak.
 
 ### "Convert to PNG doesn't show on a `.png` file."
 

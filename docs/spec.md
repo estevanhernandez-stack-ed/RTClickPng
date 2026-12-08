@@ -193,6 +193,18 @@ Registered as the only `desktop4:Verb` per file type since 0.1.2.0; before that,
 
 Each child keeps its own `GetState`, so per-item visibility (JPEG toggle, single-select Copy) works inside the submenu. The Settings… child uses the parent's gate, so the flyout is never empty.
 
+### ShowInMainMenuCommand
+
+The sixth command, last in the submenu. CLSID `{99F24677-4996-4DAC-B7C9-F80C51A5A3B6}`, in `ShowInMainMenuCommand.{h,cpp}`; placement is decided by `MenuPlacementReader.{h,cpp}`.
+
+| Method | Behavior |
+|---|---|
+| `GetTitle` | `Show in main menu…` (U+2026, the single ellipsis character) |
+| `GetState` | `ECS_ENABLED` only when the placement is `Demoted`, `showMainMenuReminder` is on, and the parent verb would show; otherwise `ECS_HIDDEN` |
+| `Invoke` | Opens `ms-settings:personalization-contextmenu`. Fire and forget, no message box on failure |
+
+It reads Windows' context menu preference from the registry and never writes it. Any failed read resolves to `NotApplicable`, which hides the item.
+
 ### ConvertToPngCommand / CopyAsPngCommand (and JPEG variants)
 
 Each verb is a separate class implementing `IExplorerCommand` + `IInitializeCommand` + `IObjectWithSite`. CLSIDs are declared in the sparse manifest under `<com:ComServer>` and wired to `<desktop4:FileExplorerContextMenus>` extension points.
