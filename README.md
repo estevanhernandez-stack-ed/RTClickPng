@@ -107,7 +107,7 @@ no HTTP bindings because there's no HTTP.
 # 2. Verify CRT consistency across the 14 native DLLs
 ./build/verify-crt.ps1
 
-# 3. Run tests (69 xUnit + 132 C++ as of v0.1.3). Build the shell extension first:
+# 3. Run tests (79 xUnit + 134 C++ as of v0.1.3). Build the shell extension first:
 #    the C++ runner loads ShellExtension.dll for its lifetime and submenu tests.
 dotnet test tests/Engine.Tests/ -c Release
 msbuild src/ShellExtension/ShellExtension.vcxproj /p:Configuration=Release /p:Platform=x64
