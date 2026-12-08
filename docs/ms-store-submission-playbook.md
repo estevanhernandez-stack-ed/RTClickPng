@@ -406,9 +406,10 @@ app only reads them and never writes them.
 - `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ContextMenu\Preferences\extensions\<PackageFamilyName>\Enabled`:
   `1` is the main menu, `0` is App extensions. Absent until the user first flips the
   switch, which was observed as "inside App extensions".
-- `HKCU\...\Explorer\ContextMenu\DefaultState`, and the `Preferences\CustomizeMenuTipSessionCount`
-  value: written by the running menu, absent on a profile where it has not run. Used
-  as evidence that the new menu is live.
+- `HKCU\...\Explorer\ContextMenu\DefaultState`, the `Preferences\CustomizeMenuTipSessionCount`
+  value, and the app's own `Preferences\extensions\<PackageFamilyName>\Enabled` value:
+  written by the running menu, absent on a profile where it has not run. Any one of the
+  three is evidence that the new menu is live.
 - `HKLM\...\Explorer\ContextMenu\Preferences\ShowExtensions\DefaultEnabled`: the
   machine default for the App extensions submenu.
 

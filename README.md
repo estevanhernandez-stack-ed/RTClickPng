@@ -70,7 +70,10 @@ three settings toggles at `%LOCALAPPDATA%\Packages\626LabsLLC.RightClicktoPNG_wz
 and, only if the settings app fails, a crash log (error type and message only, never file
 contents) at `settings-crash.log` in the same folder, so uninstall removes both. To decide
 whether to show the *Show in main menu…* reminder, the app reads Windows' context menu
-preference from the registry. It never changes it. See
+preference (registry values under
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ContextMenu`, and one machine
+default under the same path in `HKLM`). It only reads them and never changes them. Opening
+the Windows Settings page from the reminder is a local launch, not a network call. See
 [`PRIVACY.md`](PRIVACY.md) for the full disclosure. You can verify the no-network claim
 with:
 
