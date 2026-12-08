@@ -20,6 +20,12 @@ public sealed class SettingsSchema
     /// </summary>
     public bool ConfirmBeforeOverwrite { get; set; } = true;
 
+    /// <summary>
+    /// When true, the right-click submenu shows "Show in main menu…" while Windows keeps the app
+    /// inside App extensions. Default: true. A file written before this field existed reads as true.
+    /// </summary>
+    public bool ShowMainMenuReminder { get; set; } = true;
+
     public static SettingsSchema Defaults() => new();
 }
 

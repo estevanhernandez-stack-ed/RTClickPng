@@ -12,6 +12,7 @@ struct Settings
 {
     bool showJpegVariants{false};
     bool confirmBeforeOverwrite{true};
+    bool showMainMenuReminder{true};
 };
 
 class SettingsReader

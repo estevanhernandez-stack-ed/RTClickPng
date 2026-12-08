@@ -18,6 +18,7 @@
 
 #include "SubCommandOrder.h"
 #include "MenuPlacement.h"
+#include "SettingsJson.h"
 
 // rtclick::FileFilter uses the shell extension's pch symbols — we only pull in what we need.
 namespace rtclick {
@@ -388,6 +389,20 @@ int wmain()
             }
             if (SUCCEEDED(coInit)) CoUninitialize();
         }
+    }
+
+    // --- showMainMenuReminder: the C++ reader against what the C# writer produces ---
+    {
+        using rtclick::ReadJsonBool;
+        const std::string v012 = "{\r\n  \"schemaVersion\": 1,\r\n  \"showJpegVariants\": true,\r\n  \"confirmBeforeOverwrite\": false\r\n}";
+        const std::string v013off = "{\r\n  \"schemaVersion\": 1,\r\n  \"showJpegVariants\": false,\r\n  \"confirmBeforeOverwrite\": true,\r\n  \"showMainMenuReminder\": false\r\n}";
+        TEST(ReadJsonBool(v012, "showMainMenuReminder", true),            "Settings: 0.1.2.0 file without the field reads as true");
+        TEST(ReadJsonBool(v012, "showJpegVariants", false),               "Settings: 0.1.2.0 file keeps showJpegVariants");
+        TEST(!ReadJsonBool(v012, "confirmBeforeOverwrite", true),         "Settings: 0.1.2.0 file keeps confirmBeforeOverwrite");
+        TEST(!ReadJsonBool(v013off, "showMainMenuReminder", true),        "Settings: reminder false reads false");
+        TEST(ReadJsonBool("{\"showMainMenuReminder\": \"no\"}", "showMainMenuReminder", true), "Settings: non-bool reads as the default");
+        TEST(ReadJsonBool("", "showMainMenuReminder", true),              "Settings: empty file reads as the default");
+        TEST(ReadJsonBool("{\"showMainMenuReminder\"", "showMainMenuReminder", true), "Settings: truncated file reads as the default");
     }
 
     std::printf("\n%d / %d passed\n", g_total - g_fail, g_total);

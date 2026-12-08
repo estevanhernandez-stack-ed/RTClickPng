@@ -89,6 +89,8 @@
     <ClInclude Include="ConvertToPngCommand.h" />
     <ClInclude Include="FileFilter.h" />
     <ClInclude Include="SettingsReader.h" />
+    <ClInclude Include="SettingsJson.h" />
+    <ClInclude Include="PackageIdentity.h" />
     <ClInclude Include="EngineLauncher.h" />
     <ClInclude Include="Notifier.h" />
     <ClInclude Include="ClipboardWriter.h" />
