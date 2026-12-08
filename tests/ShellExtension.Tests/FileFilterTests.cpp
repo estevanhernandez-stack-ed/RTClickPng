@@ -17,6 +17,7 @@
 #include <filesystem>
 
 #include "SubCommandOrder.h"
+#include "MenuPlacement.h"
 
 // rtclick::FileFilter uses the shell extension's pch symbols — we only pull in what we need.
 namespace rtclick {
@@ -221,6 +222,67 @@ int wmain()
     TEST(!FileFilter::ConvertsOntoItself(L"C:\\x\\a.webp", L".png"),       "Self: webp -> .png");
     TEST(!FileFilter::ConvertsOntoItself(L"C:\\x\\a.png.webp", L".png"),   "Self: only the last extension counts");
     TEST(!FileFilter::ConvertsOntoItself(L"C:\\x\\noext", L".png"),        "Self: no extension");
+
+    // --- Menu placement: the same 18-row table runs in tests/Engine.Tests/MenuPlacementRuleTests.cs ---
+    {
+        using rtclick::DecideMenuPlacement;
+        using rtclick::ShouldShowReminder;
+        using rtclick::MenuPlacement;
+        TEST(DecideMenuPlacement({ .showExtensionsMachine = 1 }) == MenuPlacement::NotApplicable,
+             "Placement: row 1 machine defaults alone are not evidence");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .ourPreference = 0,
+                                   .showExtensionsMachine = 1, .readFailed = true }) == MenuPlacement::NotApplicable,
+             "Placement: row 2 a failed read beats everything");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .showExtensionsMachine = 1 }) == MenuPlacement::Demoted,
+             "Placement: row 3 DefaultState key alone is evidence");
+        TEST(DecideMenuPlacement({ .tipSessionCount = 5, .showExtensionsMachine = 1 }) == MenuPlacement::Demoted,
+             "Placement: row 4 tip counter alone, never toggled means demoted");
+        TEST(DecideMenuPlacement({ .tipSessionCount = 0, .showExtensionsMachine = 1 }) == MenuPlacement::Demoted,
+             "Placement: row 5 counter existence counts, its value does not");
+        TEST(DecideMenuPlacement({ .ourPreference = 0, .showExtensionsMachine = 1 }) == MenuPlacement::Demoted,
+             "Placement: row 6 our own value alone is evidence");
+        TEST(DecideMenuPlacement({ .ourPreference = 1, .showExtensionsUser = 0, .showExtensionsMachine = 1 }) == MenuPlacement::InMainMenu,
+             "Placement: row 7 promoted wins over a hidden submenu");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .ourPreference = 1,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::InMainMenu,
+             "Placement: row 8 the ordinary promoted case");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .ourDefaultState = 1,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::InMainMenu,
+             "Placement: row 9 Windows turned us on by default");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .ourPreference = 0, .ourDefaultState = 1,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::Demoted,
+             "Placement: row 10 user turned off a default-on app");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .showExtensionsUser = 0,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::ExtensionsHidden,
+             "Placement: row 11 user hid the submenu");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .ourPreference = 0,
+                                   .showExtensionsMachine = 0 }) == MenuPlacement::ExtensionsHidden,
+             "Placement: row 12 machine default hides it, no user override");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .showExtensionsUser = 1,
+                                   .showExtensionsMachine = 0 }) == MenuPlacement::Demoted,
+             "Placement: row 13 user override wins over the machine default");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5 }) == MenuPlacement::Demoted,
+             "Placement: row 14 no submenu value anywhere, default is on");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .ourPreference = 2,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::NotApplicable,
+             "Placement: row 15 unexpected preference value");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .ourDefaultState = 5,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::NotApplicable,
+             "Placement: row 16 unexpected default-state value");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5, .showExtensionsUser = 7,
+                                   .showExtensionsMachine = 1 }) == MenuPlacement::NotApplicable,
+             "Placement: row 17 unexpected user submenu value");
+        TEST(DecideMenuPlacement({ .defaultStateKeyExists = true, .tipSessionCount = 5,
+                                   .showExtensionsMachine = 3 }) == MenuPlacement::NotApplicable,
+             "Placement: row 18 unexpected machine submenu value");
+
+        TEST(ShouldShowReminder(MenuPlacement::Demoted, true, true),            "Reminder: demoted, on, parent visible = show");
+        TEST(!ShouldShowReminder(MenuPlacement::Demoted, false, true),          "Reminder: setting off = hide");
+        TEST(!ShouldShowReminder(MenuPlacement::Demoted, true, false),          "Reminder: parent hidden = hide");
+        TEST(!ShouldShowReminder(MenuPlacement::InMainMenu, true, true),        "Reminder: in main menu = hide");
+        TEST(!ShouldShowReminder(MenuPlacement::ExtensionsHidden, true, true),  "Reminder: extensions hidden = hide");
+        TEST(!ShouldShowReminder(MenuPlacement::NotApplicable, true, true),     "Reminder: not applicable = hide");
+    }
 
     // --- Submenu order (spec: flat, Settings last, no separator) ---
     {
