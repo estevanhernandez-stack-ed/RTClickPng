@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -21,8 +22,11 @@ public partial class MainWindow : Window
             _current = _service.Read();
             ShowJpegToggle.IsChecked = _current.ShowJpegVariants;
             ConfirmOverwriteToggle.IsChecked = _current.ConfirmBeforeOverwrite;
+            ReminderToggle.IsChecked = _current.ShowMainMenuReminder;
             StatusText.Text = Paths.SettingsJsonPath;
             _loaded = true;
+            RefreshPlacement();
+            Activated += (_, _) => RefreshPlacement();
         }
         catch (System.Exception ex)
         {
@@ -73,5 +77,52 @@ public partial class MainWindow : Window
         if (!_loaded) return;
         _current.ConfirmBeforeOverwrite = ConfirmOverwriteToggle.IsChecked == true;
         _service.Write(_current);
+    }
+
+    private void OnReminderToggled(object sender, RoutedEventArgs e)
+    {
+        if (!_loaded) return;
+        _current.ShowMainMenuReminder = ReminderToggle.IsChecked == true;
+        _service.Write(_current);
+    }
+
+    private void RefreshPlacement()
+    {
+        try
+        {
+            switch (MenuPlacementReader.Current())
+            {
+                case MenuPlacement.Demoted:
+                    NoticeTitle.Text = "Windows moved Right Click to PNG into App extensions.";
+                    NoticeBody.Text = "Turn it on under App extensions to bring it back to the main right-click menu.";
+                    ReminderRow.Visibility = Visibility.Visible;
+                    NoticePanel.Visibility = Visibility.Visible;
+                    break;
+                case MenuPlacement.ExtensionsHidden:
+                    NoticeTitle.Text = "Windows is hiding app extensions.";
+                    NoticeBody.Text = "Turn on the App extensions submenu, or turn on Right Click to PNG, to see it in the right-click menu.";
+                    ReminderRow.Visibility = Visibility.Collapsed;
+                    NoticePanel.Visibility = Visibility.Visible;
+                    break;
+                default:
+                    NoticePanel.Visibility = Visibility.Collapsed;
+                    break;
+            }
+        }
+        catch
+        {
+            NoticePanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnOpenMenuSettingsClicked(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:personalization-contextmenu") { UseShellExecute = true });
+        }
+        catch
+        {
+        }
     }
 }
