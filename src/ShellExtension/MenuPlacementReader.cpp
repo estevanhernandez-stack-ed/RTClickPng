@@ -8,10 +8,12 @@ namespace {
     constexpr wchar_t kContextMenuKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\ContextMenu";
 
     /// Format "<base>\<tail>" into a fixed buffer.  False if it does not fit; no allocation, so noexcept holds.
+    /// _TRUNCATE makes an overflow return -1.  Plain swprintf_s would call the CRT invalid-parameter handler,
+    /// which ends the host process.
     template <size_t N>
     bool JoinPath(wchar_t (&out)[N], const wchar_t* base, const wchar_t* tail) noexcept
     {
-        return swprintf_s(out, N, L"%ls\\%ls", base, tail) > 0;
+        return _snwprintf_s(out, N, _TRUNCATE, L"%ls\\%ls", base, tail) > 0;
     }
 
     /// Same, with the package family name in the middle: "<base>\<before><pfn><after>".
@@ -19,7 +21,7 @@ namespace {
     bool JoinPathWithPackage(wchar_t (&out)[N], const wchar_t* base, const wchar_t* before,
                              const wchar_t* pfn, const wchar_t* after) noexcept
     {
-        return swprintf_s(out, N, L"%ls\\%ls%ls%ls", base, before, pfn, after) > 0;
+        return _snwprintf_s(out, N, _TRUNCATE, L"%ls\\%ls%ls%ls", base, before, pfn, after) > 0;
     }
 
     /// Read one DWORD.  Absent leaves <paramref name="out"/> empty; any other error sets <paramref name="failed"/>.
@@ -60,7 +62,7 @@ MenuPlacementInputs ReadMenuPlacementInputs(HKEY userRoot, HKEY machineRoot,
         || !JoinPath(showUser, contextMenuKey, L"Preferences\\ShowExtensions")
         || !JoinPath(showMachine, contextMenuKey, L"Preferences\\ShowExtensions"))
     {
-        in.readFailed = true;   // path too long: fail closed
+        in.readFailed = true;   // path too long (truncated): fail closed
         return in;
     }
 

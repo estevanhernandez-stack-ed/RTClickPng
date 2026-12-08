@@ -24,8 +24,17 @@ IFACEMETHODIMP ShowInMainMenuCommand::GetState(IShellItemArray* items, BOOL, EXP
 
 IFACEMETHODIMP ShowInMainMenuCommand::Invoke(IShellItemArray*, IBindCtx*) noexcept
 {
-    // Proven from inside DllHost.exe.  Fire and forget: a failure here has nowhere useful to go.
-    ShellExecuteW(nullptr, L"open", L"ms-settings:personalization-contextmenu", nullptr, nullptr, SW_SHOWNORMAL);
+    // Proven from inside DllHost.exe.  The Ex form with SEE_MASK_FLAG_NO_UI so a launch failure (Settings
+    // blocked by policy, say) never puts an error box up from Explorer's host.  SEE_MASK_NOASYNC because the
+    // surrogate may go away soon after this returns, and an async launch could be cut off.  Fire and forget:
+    // a failure here has nowhere useful to go.
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    sei.lpVerb = L"open";
+    sei.lpFile = L"ms-settings:personalization-contextmenu";
+    sei.nShow = SW_SHOWNORMAL;
+    ShellExecuteExW(&sei);
     return S_OK;
 }
 

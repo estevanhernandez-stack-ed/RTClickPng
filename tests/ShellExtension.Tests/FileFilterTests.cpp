@@ -319,7 +319,8 @@ int wmain()
 
         // Nothing written yet
         auto in0 = ReadMenuPlacementInputs(HKEY_CURRENT_USER, HKEY_CURRENT_USER, key.c_str(), pkg);
-        TEST(!in0.readFailed && !in0.defaultStateKeyExists && !in0.tipSessionCount && !in0.ourPreference,
+        TEST(!in0.readFailed && !in0.defaultStateKeyExists && !in0.tipSessionCount && !in0.ourPreference
+             && !in0.ourDefaultState && !in0.showExtensionsUser && !in0.showExtensionsMachine,
              "Reader: missing tree = everything absent, not a failure");
 
         setDword(L"DefaultState", nullptr, 0);   // creates the key; also writes an unnamed value, harmless
@@ -340,11 +341,18 @@ int wmain()
         TEST(in2.readFailed,                               "Reader: wrong value type = readFailed");
         TEST(DecideMenuPlacement(in2) == MenuPlacement::NotApplicable, "Reader: wrong type decides NotApplicable");
 
+        // A package family name far past the 512-character path buffers must fail closed, not end the process.
+        // The key, "\Preferences\extensions\\" and 600 characters already exceed 512, so the join truncates.
+        const std::wstring longPkg(600, L'a');
+        auto in3 = ReadMenuPlacementInputs(HKEY_CURRENT_USER, HKEY_CURRENT_USER, key.c_str(), longPkg.c_str());
+        TEST(in3.readFailed,                               "Reader: path too long = readFailed, process survives");
+        TEST(DecideMenuPlacement(in3) == MenuPlacement::NotApplicable, "Reader: path too long decides NotApplicable");
+
         RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());
         RegDeleteKeyW(HKEY_CURRENT_USER, parent.c_str());   // fails harmlessly if another run still uses it
     }
 
-    // --- Submenu order (spec: flat, Settings last, no separator) ---
+    // --- Submenu order (spec: flat, Show in main menu last, no separator) ---
     {
         using rtclick::SubCommand;
         using rtclick::kSubCommandOrder;
@@ -428,7 +436,7 @@ int wmain()
                     {
                         TEST(canUnloadNow() == S_FALSE, "Lifetime: refuses unload while the enumerator is alive");
 
-                        // IEnumXxx contract on the submenu enumerator (five items).
+                        // IEnumXxx contract on the submenu enumerator (six items).
                         IExplorerCommand* two[2] = {};
                         TEST(subcommands->Next(2, two, nullptr) == E_INVALIDARG,
                              "Enum: Next with celt>1 and no fetched pointer = E_INVALIDARG");
