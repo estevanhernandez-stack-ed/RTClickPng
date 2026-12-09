@@ -3,6 +3,29 @@
 All notable changes to Right Click PNG. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [SemVer](https://semver.org/).
 
+## [0.1.3.0] — 2026-12-08
+
+### Added
+
+- **A reminder in the right-click submenu.** *Show in main menu…* is the last item in
+  the Right Click to PNG submenu. It appears only while Windows keeps the app inside
+  **App extensions**, and it opens Settings > Personalization > Context menu, where one
+  switch puts the app back in the main menu. It reads the Windows preference and never
+  changes it.
+- **A notice in the Settings window** for the same situation, with an **Open Windows
+  menu settings** button and a *Remind me in the right-click menu* toggle.
+- **A third setting, `showMainMenuReminder`** (default on). A settings file without it
+  reads as on.
+
+### Changed
+
+- **Troubleshooting for the new Windows menu.** The README now starts with App
+  extensions. *Show more options* is off by default on current Windows, Shift +
+  right-click still opens the classic menu, and the `{86ca1aa0-…}` registry tweak no
+  longer changes anything once the new menu is live.
+- **Privacy disclosure** covers the third setting and the read of Windows' context menu
+  preference.
+
 ## [0.1.2.0] — 2026-10-13
 
 **Shipped to Microsoft Store on 2026-10-14** —

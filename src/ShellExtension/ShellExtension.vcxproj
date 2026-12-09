@@ -89,10 +89,15 @@
     <ClInclude Include="ConvertToPngCommand.h" />
     <ClInclude Include="FileFilter.h" />
     <ClInclude Include="SettingsReader.h" />
+    <ClInclude Include="SettingsJson.h" />
+    <ClInclude Include="PackageIdentity.h" />
     <ClInclude Include="EngineLauncher.h" />
     <ClInclude Include="Notifier.h" />
     <ClInclude Include="ClipboardWriter.h" />
     <ClInclude Include="SubCommandOrder.h" />
+    <ClInclude Include="MenuPlacement.h" />
+    <ClInclude Include="MenuPlacementReader.h" />
+    <ClInclude Include="ShowInMainMenuCommand.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="ParentCommand.h" />
   </ItemGroup>
@@ -110,6 +115,8 @@
     <ClCompile Include="Notifier.cpp" />
     <ClCompile Include="ClipboardWriter.cpp" />
     <ClCompile Include="ParentCommand.cpp" />
+    <ClCompile Include="MenuPlacementReader.cpp" />
+    <ClCompile Include="ShowInMainMenuCommand.cpp" />
   </ItemGroup>
 
   <ItemGroup>

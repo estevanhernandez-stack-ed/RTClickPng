@@ -18,9 +18,11 @@ in-proc DLL hosted in dllhost.exe by the modern File Explorer context menu (Win1
 - `dllmain.cpp` — COM class factories + DLL exports (`DllGetClassObject`, `DllCanUnloadNow`).
 - `ShellExtension.def` — controls which symbols are exported.
 - `ExplorerCommandBase.h` — shared `IExplorerCommand` + `IObjectWithSite` helpers.
-- `ParentCommand.{h,cpp}` — the single registered "Right Click to PNG" verb; serves the five commands as a submenu, carries the icon.
+- `ParentCommand.{h,cpp}` — the single registered "Right Click to PNG" verb; serves the six commands as a submenu, carries the icon.
 - `SubCommandOrder.h` — submenu order, COM-free so the test runner can pin it.
 - `ConvertToPngCommand.{h,cpp}` — the five verb commands (Convert/Copy as PNG, Convert/Copy as JPEG, Settings…).
+- `ShowInMainMenuCommand.{h,cpp}` — the sixth command, "Show in main menu…": a reminder shown only while Windows keeps us in App extensions; opens the Windows context-menu settings page.
+- `MenuPlacementReader.{h,cpp}` — read-only registry reads that feed `DecideMenuPlacement` (`MenuPlacement.h`).
 - `FileFilter.{h,cpp}` — extension allowlist and the per-verb visibility predicates.
 - `SettingsReader.{h,cpp}` — reads `%LOCALAPPDATA%\Packages\<PFN>\LocalState\settings.json` per invocation.
 - `ShellExtension.rc`, `resource.h`, `RightClickPng.ico` — the parent verb's icon (resource 101), rendered by `src/Package/Assets/render-brand-icons.ps1`.
@@ -35,8 +37,9 @@ in-proc DLL hosted in dllhost.exe by the modern File Explorer context menu (Win1
 | ConvertToJpeg | `{DC177957-7F24-486D-B4CB-D69FA4580C8F}` | Submenu item 3 (JPEG variants on) |
 | CopyAsJpeg    | `{7C7F2F20-9F1E-4F0F-9FA8-D404369C2C07}` | Submenu item 4 (JPEG variants on) |
 | OpenSettings  | `{AB12D5C0-3E4F-4B1A-9E88-5C3D7F91AA01}` | Submenu item 5, "Settings…" |
+| ShowInMainMenu | `{99F24677-4996-4DAC-B7C9-F80C51A5A3B6}` | Submenu item 6, "Show in main menu…", only while demoted |
 
-The five submenu CLSIDs stay registered in the manifest even though the parent instantiates them directly. CLSIDs are permanent ABI — never reuse or renumber.
+The six submenu CLSIDs stay registered in the manifest even though the parent instantiates them directly. CLSIDs are permanent ABI — never reuse or renumber.
 
 ## Testing the DLL in isolation
 

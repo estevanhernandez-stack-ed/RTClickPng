@@ -182,7 +182,7 @@ hiding it. Reviewers trust honest submissions faster.
    [`src/Settings/Settings.csproj:15`](../src/Settings/Settings.csproj#L15).
    Don't "clean up" by moving either into `Directory.Build.props` — WPF + invariant
    globalization crashes the process before any user code runs (fixed 2026-04-21).
-4. **CI builds with `windows-latest` images that include MSBuild + .NET 9 +
+4. **CI builds with `windows-2022` images that include MSBuild + .NET 9 +
    VS Build Tools.** Local builds need the same — see next section.
 5. **`.msix` from CI is signed with our self-signed cert.** For a Store
    submission you upload an **unsigned** `.msix` (or `.msixupload`). Strip the
@@ -238,7 +238,7 @@ $msbuild = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBui
 Output lands in `src/Package/AppPackages/Package_<version>_x64_Test/`.
 
 **CI equivalence.** [`.github/workflows/build.yml`](../.github/workflows/build.yml)
-runs the same `msbuild … Package.wapproj` invocation inside `windows-latest` with
+runs the same `msbuild … Package.wapproj` invocation inside `windows-2022` with
 the same toolset. If a build passes here it should pass there — the one
 non-obvious divergence is `vswhere` being pre-on-PATH in GitHub runners.
 
@@ -391,6 +391,38 @@ Stop-Process -Name explorer -Force
 on `IExplorerCommand` verb grouping will show the same symptom on machines
 with this tweak. Surface the fix in the app's README under Troubleshooting
 before the first support ticket arrives.
+
+### 9. Windows demotes third-party verbs to App extensions by default (Nov 2026)
+
+**Where it surfaced.** Windows 11 shipped a customizable right-click menu
+(KB5127936, optional 2026-10-28). After it, a newly installed app's verbs are not in
+the main menu. They sit in an **App extensions** submenu until the user turns that
+app on at Settings > Personalization > Context menu. Nothing in the manifest asks for
+main-menu placement, and Microsoft has published no developer guidance.
+
+**What we read.** The keys below are undocumented and may change without notice. The
+app only reads them and never writes them.
+
+- `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ContextMenu\Preferences\extensions\<PackageFamilyName>\Enabled`:
+  `1` is the main menu, `0` is App extensions. Absent until the user first flips the
+  switch, which was observed as "inside App extensions".
+- `HKCU\...\Explorer\ContextMenu\DefaultState`, the `Preferences\CustomizeMenuTipSessionCount`
+  value, and the app's own `Preferences\extensions\<PackageFamilyName>\Enabled` value:
+  written by the running menu, absent on a profile where it has not run. Any one of the
+  three is evidence that the new menu is live.
+- `HKLM\...\Explorer\ContextMenu\Preferences\ShowExtensions\DefaultEnabled`: the
+  machine default for the App extensions submenu.
+
+**What changed with it.** The classic-menu tweak (`{86ca1aa0-...}`, trap 8) does
+nothing once the new menu is live. The Windows switch survived an uninstall, an
+in-place update and a reinstall with the switch off. `ms-settings:personalization-contextmenu`
+opens the right page.
+
+**What we do.** 0.1.3.0 adds a *Show in main menu…* item (visible only while demoted),
+a Settings window notice, and README, listing and site copy. Design:
+`docs/superpowers/specs/2026-11-13-main-menu-nudge-design.md`. Store reviewers should
+be told the item opens a Windows Settings page and writes nothing there (see
+`docs/release/v0.1.3.0.md`).
 
 ### Honorable mentions
 

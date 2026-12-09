@@ -17,8 +17,7 @@ public sealed class SettingsService
         {
             if (!File.Exists(path)) return SettingsSchema.Defaults();
             var json = File.ReadAllBytes(path);
-            var parsed = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.SettingsSchema);
-            return parsed ?? SettingsSchema.Defaults();
+            return SettingsSchema.ParseLenient(json);
         }
         catch
         {

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ConvertToPngCommand.h"
+#include "ShowInMainMenuCommand.h"
 
 // WRL's Module<InProc> StaticStorage is over-aligned by design; the SDK header raises C4324 when
 // instantiated, and /WX would fail the build on it.  Scoped to this file, the only Module user.
@@ -75,6 +76,11 @@ extern "C" HRESULT WINAPI DllGetClassObject(REFCLSID clsid, REFIID riid, LPVOID*
     if (IsEqualCLSID(clsid, CLSID_OpenSettingsCommand))
     {
         auto f = Microsoft::WRL::Make<CommandClassFactory<OpenSettingsCommand>>();
+        return f ? f->QueryInterface(riid, ppv) : E_OUTOFMEMORY;
+    }
+    if (IsEqualCLSID(clsid, CLSID_ShowInMainMenuCommand))
+    {
+        auto f = Microsoft::WRL::Make<CommandClassFactory<ShowInMainMenuCommand>>();
         return f ? f->QueryInterface(riid, ppv) : E_OUTOFMEMORY;
     }
     if (IsEqualCLSID(clsid, CLSID_RightClickPngParent))

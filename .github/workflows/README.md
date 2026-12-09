@@ -4,7 +4,7 @@
 
 Runs on every push to `main`, every pull request, and manual dispatch.
 
-**Matrix:** Debug + Release on `windows-latest`.
+**Matrix:** Debug + Release on `windows-2022` (VS 2022, the toolchain the Store package is built with).
 
 **Pipeline:**
 1. Checkout, set up .NET 9 SDK, MSBuild on PATH.
